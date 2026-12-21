@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PantryPlate — Pantry Recipe &amp; Meal Planner</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Swiper/14.5.0/swiper-bundle.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-container">
+      <a class="brand" href="/index.html">
+        <span class="brand-mark" aria-hidden="true">PP</span>
+        <span>PantryPlate</span>
+      </a>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+      <nav aria-label="Main navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a class="nav-link" href="/index.html">Home</a></li>
+          <li><a class="nav-link" href="/pantry.html">Pantry &amp; Recipes</a></li>
+          <li><a class="nav-link" href="/planner.html">Meal Planner</a></li>
+          <li><a class="nav-link" href="/about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Cook what you already have. Plan your week in minutes.</h1>
+        <p>Keep track of what's in your kitchen, find recipes using what you already have, and get a shopping list for anything you're missing.</p>
+        <div class="hero-actions">
+          <a class="btn btn-accent" href="/pantry.html">Open Pantry &amp; Recipes</a>
+          <a class="btn btn-secondary" href="/planner.html">Weekly Meal Planner</a>
+        </div>
+      </div>
+      <div class="hero-highlight">
+        <strong>How it works</strong>
+        <ul>
+          <li>Save ingredients with amounts and expiration dates.</li>
+          <li>Search for recipes by ingredient, name, or food type.</li>
+          <li>Plan meals for the week and copy a list of what to buy.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Quick summary">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Pantry Items</div>
+          <div class="kpi-value" id="kpi-pantry">...</div>
+          <div class="kpi-sub">Saved right now</div>
+        </div>
+        <div class="kpi-card warn">
+          <div class="kpi-label">Expiring Soon</div>
+          <div class="kpi-value" id="kpi-expiring">...</div>
+          <div class="kpi-sub" id="kpi-expired-sub">Within next 5 days</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Meals Planned</div>
+          <div class="kpi-value" id="kpi-planned">...</div>
+          <div class="kpi-sub" id="kpi-cooked-sub">This week</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Categories</div>
+          <div class="kpi-value" id="kpi-categories">...</div>
+          <div class="kpi-sub">Types of food</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>Recipe Ideas</h2>
+          <p style="margin:2px 0 0;color:var(--text-muted);font-size:0.92rem;">Swipe through a few random dinner ideas.</p>
+        </div>
+        <button id="refresh-featured-btn" class="btn btn-secondary btn-sm" type="button">Show More Ideas</button>
+      </div>
+      <div class="card">
+        <div id="featured-status" class="loading-state"><span class="spinner"></span> Loading recipes...</div>
+        <div id="featured-swiper" class="swiper">
+          <div id="featured-slides" class="swiper-wrapper"></div>
+          <div class="swiper-pagination"></div>
+          <div class="swiper-button-prev"></div>
+          <div class="swiper-button-next"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-header">
+            <h2>Pantry by Category</h2>
+            <a class="btn btn-sm btn-ghost" href="/pantry.html">Manage →</a>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="home-category-chart" aria-label="Pantry items by category chart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-header">
+            <h2>Meals This Week</h2>
+            <a class="btn btn-sm btn-ghost" href="/planner.html">Plan →</a>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="home-weekly-chart" aria-label="Meals planned this week chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="recipe-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
+      <div class="modal-header">
+        <h2 id="recipe-modal-title">Recipe Details</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close modal">&times;</button>
+      </div>
+      <div id="recipe-modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>PantryPlate</strong> · INST 377 Final Project by Michael Aberra</span>
+      <span>Recipes from TheMealDB</span>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Swiper/14.5.0/swiper-bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/nav.js"></script>
+  <script src="/js/home.js"></script>
+</body>
+</html>

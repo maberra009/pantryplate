@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About — PantryPlate</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-container">
+      <a class="brand" href="/index.html">
+        <span class="brand-mark" aria-hidden="true">PP</span>
+        <span>PantryPlate</span>
+      </a>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+      <nav aria-label="Main navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a class="nav-link" href="/index.html">Home</a></li>
+          <li><a class="nav-link" href="/pantry.html">Pantry &amp; Recipes</a></li>
+          <li><a class="nav-link" href="/planner.html">Meal Planner</a></li>
+          <li><a class="nav-link" href="/about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <header class="page-header">
+      <h1>About PantryPlate</h1>
+      <p>A pantry inventory, recipe matcher, and weekly meal planner built for INST 377 to help reduce food waste and simplify grocery shopping.</p>
+    </header>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2 style="margin-top:0;">What It Does</h2>
+        <ul>
+          <li><strong>Tracks your pantry:</strong> Log ingredients, quantities, categories, and expiration dates so you use food before it spoils.</li>
+          <li><strong>Matches real recipes:</strong> Searches TheMealDB through our backend API and compares recipe ingredients against what you already own.</li>
+          <li><strong>Plans your week:</strong> Organizes breakfast, lunch, and dinner across seven days and generates a shopping list of missing items.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;">Tech Stack</h2>
+        <ul>
+          <li><strong>Front End:</strong> HTML, CSS, JavaScript (Fetch API), Chart.js, and Swiper</li>
+          <li><strong>Back End:</strong> Node.js &amp; Express REST API hosted on Vercel</li>
+          <li><strong>Database:</strong> Supabase (PostgreSQL)</li>
+          <li><strong>External API:</strong> TheMealDB</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>PantryPlate</strong> · INST 377 Final Project by Michael Aberra</span>
+      <span><a href="/index.html">Back to Home</a></span>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/nav.js"></script>
+</body>
+</html>

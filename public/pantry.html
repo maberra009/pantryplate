@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pantry &amp; Recipes — PantryPlate</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-container">
+      <a class="brand" href="/index.html">
+        <span class="brand-mark" aria-hidden="true">PP</span>
+        <span>PantryPlate</span>
+      </a>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+      <nav aria-label="Main navigation">
+        <ul id="nav-links" class="nav-links">
+          <li><a class="nav-link" href="/index.html">Home</a></li>
+          <li><a class="nav-link" href="/pantry.html">Pantry &amp; Recipes</a></li>
+          <li><a class="nav-link" href="/planner.html">Meal Planner</a></li>
+          <li><a class="nav-link" href="/about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <header class="page-header">
+      <h1>Pantry &amp; Recipes</h1>
+      <p>Keep track of what you have, see what's expiring soon, and find recipes using those ingredients.</p>
+    </header>
+
+    <div class="pantry-layout">
+      <aside class="form-grid">
+        <section class="card">
+          <h2 id="pantry-form-title" style="margin:0 0 12px;font-size:1.15rem;">Add Pantry Item</h2>
+          <form id="pantry-form" class="form-grid">
+            <div class="field">
+              <label for="item-name">Ingredient Name *</label>
+              <input id="item-name" type="text" placeholder="e.g., Chicken Breast" required maxlength="100">
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="item-quantity">Amount *</label>
+                <input id="item-quantity" type="number" step="0.25" min="0.25" value="1" required>
+              </div>
+              <div class="field">
+                <label for="item-unit">Unit</label>
+                <select id="item-unit">
+                  <option value="pcs">pcs</option>
+                  <option value="lbs">lbs</option>
+                  <option value="oz">oz</option>
+                  <option value="g">g</option>
+                  <option value="kg">kg</option>
+                  <option value="cups">cups</option>
+                  <option value="tbsp">tbsp</option>
+                  <option value="bottles">bottles</option>
+                  <option value="cans">cans</option>
+                  <option value="bag">bag</option>
+                  <option value="box">box</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="item-category">Category</label>
+                <select id="item-category">
+                  <option value="Produce">Produce</option>
+                  <option value="Protein">Protein</option>
+                  <option value="Dairy">Dairy</option>
+                  <option value="Grains">Grains</option>
+                  <option value="Pantry Staples" selected>Pantry Staples</option>
+                  <option value="Spices & Oils">Spices &amp; Oils</option>
+                  <option value="Frozen">Frozen</option>
+                  <option value="Beverages">Beverages</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="item-expiry">Expiry Date</label>
+                <input id="item-expiry" type="date">
+              </div>
+            </div>
+            <div class="field">
+              <label for="item-notes">Notes (optional)</label>
+              <input id="item-notes" type="text" placeholder="e.g., Opened Monday, top shelf" maxlength="300">
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button id="pantry-submit-btn" class="btn btn-primary" type="submit" style="flex:1;">Add Item</button>
+              <button id="pantry-cancel-btn" class="btn btn-secondary" type="button" hidden>Cancel</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2 style="margin:0 0 10px;font-size:1.1rem;">Pantry Breakdown</h2>
+          <div class="chart-wrap" style="height:220px;">
+            <canvas id="pantry-category-chart" aria-label="Pantry breakdown chart"></canvas>
+          </div>
+        </section>
+      </aside>
+
+      <section class="card">
+        <div class="section-header">
+          <h2>Your Pantry</h2>
+          <span id="pantry-count-label" class="badge badge-none">0 items</span>
+        </div>
+
+        <div class="toolbar">
+          <input id="filter-search" type="search" placeholder="Search pantry items...">
+          <select id="filter-category" aria-label="Filter by category">
+            <option value="">All Categories</option>
+            <option value="Produce">Produce</option>
+            <option value="Protein">Protein</option>
+            <option value="Dairy">Dairy</option>
+            <option value="Grains">Grains</option>
+            <option value="Pantry Staples">Pantry Staples</option>
+            <option value="Spices & Oils">Spices &amp; Oils</option>
+            <option value="Frozen">Frozen</option>
+            <option value="Beverages">Beverages</option>
+            <option value="Other">Other</option>
+          </select>
+          <select id="filter-sort" aria-label="Sort pantry items">
+            <option value="expiry">Sort: Expiring Soonest</option>
+            <option value="name">Sort: Name (A–Z)</option>
+            <option value="category">Sort: Category</option>
+            <option value="created_at">Sort: Recently Added</option>
+          </select>
+          <label class="checkbox-inline">
+            <input id="filter-expiring" type="checkbox"> Expiring soon
+          </label>
+        </div>
+
+        <div id="pantry-list" class="pantry-list">
+          <div class="loading-state"><span class="spinner"></span> Loading pantry...</div>
+        </div>
+      </section>
+    </div>
+
+    <section id="recipe-section" class="section card">
+      <div class="section-header">
+        <div>
+          <h2>Find Recipes</h2>
+          <p style="margin:2px 0 0;color:var(--text-muted);font-size:0.9rem;">Click an ingredient below or search to see what you can make.</p>
+        </div>
+      </div>
+
+      <div id="pantry-chips" class="chip-row" aria-label="Quick search using pantry items"></div>
+
+      <form id="recipe-search-form" class="toolbar">
+        <select id="recipe-search-mode" aria-label="Search type">
+          <option value="ingredient">By Ingredient</option>
+          <option value="name">By Recipe Name</option>
+          <option value="category">By Category</option>
+        </select>
+        <input id="recipe-search-query" type="text" value="chicken" placeholder="e.g., salmon, garlic, pasta">
+        <select id="recipe-search-category" hidden aria-label="Recipe category"></select>
+        <button class="btn btn-accent" type="submit">Search Recipes</button>
+      </form>
+
+      <p id="recipe-summary" style="font-size:0.88rem;color:var(--text-muted);margin:0 0 12px;"></p>
+      <div id="recipe-results" class="recipe-grid"></div>
+    </section>
+  </main>
+
+  <div id="recipe-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
+      <div class="modal-header">
+        <h2 id="recipe-modal-title">Recipe Details</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close modal">&times;</button>
+      </div>
+      <div id="recipe-modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>PantryPlate</strong> · INST 377 Final Project by Michael Aberra</span>
+      <span>Recipes from TheMealDB</span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/nav.js"></script>
+  <script src="/js/pantry.js"></script>
+</body>
+</html>
