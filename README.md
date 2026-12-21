@@ -2,6 +2,9 @@
 
 PantryPlate is a pantry tracker, recipe finder, and weekly meal planner built for the average joe who wants their pantry organized into recipes which they can cook easily. It lets you log food you already have at home, see what's expiring soon, search recipes from TheMealDB, and build a weekly meal plan with a shopping list for whatever ingredients you're missing.
 
+## VERCEL APP LINK:
+https://pantryplate-lh6kks1wy-maberra009.vercel.app/
+
 ## Pages
 
 - **Home (`/`):** Counts for your pantry and planned meals, a carousel of random recipes, and two charts (pantry categories and weekly meals).
