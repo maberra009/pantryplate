@@ -1,5 +1,3 @@
--- PantryPlate Database Schema for Supabase (PostgreSQL)
-
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- 1. Pantry inventory items
@@ -67,17 +65,9 @@ CREATE TRIGGER trg_meal_plans_updated_at
   BEFORE UPDATE ON public.meal_plans
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- 4. Row Level Security (RLS)
--- Recommended: Keep RLS enabled and set SUPABASE_SERVICE_ROLE_KEY in your server .env / Vercel env vars.
 ALTER TABLE public.pantry_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.meal_plans ENABLE ROW LEVEL SECURITY;
 
--- Optional demo policies: Uncomment ONLY if your team uses SUPABASE_ANON_KEY instead of service role key.
--- (Because this course app has no user login, these policies allow full read/write for the anon key.)
--- CREATE POLICY "Demo read/write pantry" ON public.pantry_items FOR ALL USING (true) WITH CHECK (true);
--- CREATE POLICY "Demo read/write meal plans" ON public.meal_plans FOR ALL USING (true) WITH CHECK (true);
-
--- 5. Starter seed data (safe to run once)
 INSERT INTO public.pantry_items (name, quantity, unit, category, expiry_date, notes) VALUES
   ('Chicken Breast', 2.00, 'lbs', 'Protein', CURRENT_DATE + 3, 'Freezer pack thawed'),
   ('Garlic', 1.00, 'pcs', 'Produce', CURRENT_DATE + 12, 'Whole bulb'),
