@@ -1,27 +1,23 @@
 # Developer Manual
 
-Notes for anyone taking over PantryPlate. This assumes you know basic Node.js, Express, SQL, REST APIs, and Git, and covers how to run, test, deploy, and update this project.
+Notes for anyone taking over PantryPlate. This assumes basic familiarity with HTML, CSS, JavaScript, Node.js, Express, SQL, and Git.
 
-## How it's set up
+## Files
 
-The front end is plain HTML, CSS, and JavaScript (plus Chart.js `4.6.3` and Swiper `14.5.0` from CDNs). All browser data requests go through `/api/*` via `fetch()`. Nothing in `public/` talks to Supabase or TheMealDB directly, so API keys stay on the server.
+- `server.js` - Express 5 backend. Serves `public/` and handles all `/api/*` routes, Supabase queries, and TheMealDB calls. Exports `app` for Vercel.
+- `public/index.html` + `public/js/home.js` - Home counts, 4 random recipe cards, recipe popup modal, and CSS category bars.
+- `public/pantry.html` + `public/js/pantry.js` - Pantry add/edit/delete form, pantry search filter, ingredient recipe search, and modal to add a recipe straight to the planner.
+- `public/planner.html` + `public/js/planner.js` - Weekly meal grid, Add Meal modal (recipe search or custom meal name), cooked checkboxes, and printable shopping list.
+- `public/about.html` - Short project overview.
+- `public/css/styles.css` - Shared styles for layout, mobile stacking, and print view.
+- `docs/schema.sql` - SQL script to create `pantry_items` and `meal_plans` in Supabase.
+- `tests/api.test.js` - Basic route checks using Node's built-in test runner.
 
-Main files:
-- `server.js` - Express 5 entry point. Serves `public/` locally and exports `app` for Vercel.
-- `src/lib/supabase.js` - Creates the Supabase client when env vars are set. Returns `503` if they aren't.
-- `src/lib/themealdb.js` - Calls TheMealDB V1 API (8s timeout) and cleans up the response shape.
-- `src/lib/helpers.js` - Input validation, expiry status math, ingredient matching, and shopping list logic.
-- `src/routes/pantry.js` - `/api/pantry` CRUD routes and `/api/dashboard`.
-- `src/routes/mealPlans.js` - `/api/meal-plans` CRUD routes and `/api/shopping-list`.
-- `src/routes/recipes.js` - `/api/recipes/*` routes and pantry match lookup.
-- `docs/schema.sql` - SQL script to create the Supabase tables and sample data.
-- `tests/api.test.js` - Unit and HTTP smoke tests using Node's built-in test runner.
+## Install
 
-## Local install
+You need Node.js 22+, Git, and a free Supabase project.
 
-You need **Node.js 22+**, **Git**, and a free **Supabase** project.
-
-1. Clone the repo and install packages:
+1. Clone the repo and install dependencies:
 
 ```bash
 git clone <your-repo-url>
@@ -29,72 +25,81 @@ cd pantryplate
 npm install
 ```
 
-2. Set up the database in Supabase:
-   - Create a project and leave **Enable Data API** turned on.
-   - Open **SQL Editor > New Query**, paste `docs/schema.sql`, and run it.
-   - This creates `pantry_items` (10 starter rows) and `meal_plans` (2 starter rows), adds indexes and `updated_at` triggers, and turns on RLS on both tables.
-   - Check **Table Editor** to make sure both tables showed up.
+2. Open Supabase **SQL Editor > New Query**, paste `docs/schema.sql`, and run it to create `pantry_items` and `meal_plans`.
 
-3. Add your environment variables:
+3. Copy `.env.example` to `.env` and fill in your values (keep `.env` out of Git):
+   - `SUPABASE_URL` - Project URL ending in `.supabase.co` (no trailing slash or `/rest/v1/`)
+   - `SUPABASE_SERVICE_ROLE_KEY` - Secret key from Supabase (keep private and server-side only). If you use `SUPABASE_ANON_KEY` instead, uncomment the demo RLS policies in `docs/schema.sql`.
+   - `THEMEALDB_BASE_URL` - `https://www.themealdb.com/api/json/v1/1`
+   - `PORT` - Optional, defaults to `3000`
 
-```bash
-cp .env.example .env
-```
+## Run locally and deploy
 
-Fill in `.env` (don't commit it; it's in `.gitignore`):
-- `PORT` (optional) - Defaults to `3000`.
-- `SUPABASE_URL` - Your project URL, like `https://<project-ref>.supabase.co`. Leave off `/rest/v1/` and any trailing slash.
-- `SUPABASE_SERVICE_ROLE_KEY` - Your Supabase secret key (`sb_secret_...`) or legacy `service_role` key. Keep this private and only on the server.
-- `SUPABASE_ANON_KEY` (optional) - Publishable (`sb_publishable_...`) or legacy `anon` key. Only used if `SUPABASE_SERVICE_ROLE_KEY` is blank. If you use this instead, uncomment the demo RLS policies in `docs/schema.sql`.
-- `THEMEALDB_BASE_URL` (optional) - Defaults to `https://www.themealdb.com/api/json/v1/1`.
+Run locally:
 
-If neither Supabase key is set, database routes return `503` with `DB_NOT_CONFIGURED`. Recipe browsing still works.
-
-## Running the server
-
-Local:
 ```bash
 npm start
 ```
-Open `http://localhost:3000`. You can also use `npm run dev` to auto-restart on edits, or `npx vercel dev` to test the Vercel setup locally. Route aliases `/pantry`, `/planner`, and `/about` serve the matching HTML files in `public/`.
 
-Check `http://localhost:3000/api/health` to verify the server sees your keys (`"supabaseConfigured": true`).
+Open `http://localhost:3000` and check `/api/health` to confirm `"supabaseConfigured": true`. Use `npm run dev` to auto-restart while editing.
 
-Deploying to Vercel:
-1. Push your code to a public GitHub repo (make sure `.env` isn't included).
-2. Import the repo in Vercel (**Add New > Project**).
-3. Leave Build Command and Output Directory blank. Vercel picks up Express from `server.js` automatically and serves `public/`.
-4. Under **Settings > Environment Variables**, add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_ANON_KEY`), and `THEMEALDB_BASE_URL`.
-5. Deploy, then check `https://<your-app>.vercel.app/api/health`. If you change env vars later, trigger a redeploy.
+To deploy on Vercel:
+1. Push to a public GitHub repo (make sure `.env` and `node_modules/` aren't committed).
+2. Import the repo in Vercel and leave Build Command and Output Directory blank.
+3. Under **Settings > Environment Variables**, add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (turn Secret on), and `THEMEALDB_BASE_URL`.
+4. Deploy (or redeploy from **Deployments** after changing variables) and test `https://pantryplate-woad.vercel.app/`.
 
-## Running tests
+## Tests
 
 ```bash
 npm test
 ```
 
-Runs 8 tests in `tests/api.test.js` using `node:test` and `node:assert/strict` (no extra test packages needed):
-- 6 unit tests for `src/lib/helpers.js` (`computeExpiryStatus`, `normalizeRecipeDetail`, `matchIngredientsWithPantry`, `validatePantryPayload`, `validateMealPlanPayload`, `buildShoppingList`).
-- 2 HTTP smoke tests checking `GET /api/health` returns `200` and `POST /api/pantry` rejects bad input with `400`.
+Runs 3 tests in `tests/api.test.js` using `node:test`:
+- `GET /api/health` returns `200` with `status: "ok"` and boolean `supabaseConfigured`
+- `GET /api/recipes/abc` returns `400`
+- `GET /api/does-not-exist` returns `404`
 
-Tests don't need Supabase credentials or internet access.
+Tests don't need Supabase keys or internet access.
 
 ## API endpoints
 
-All routes live under `/api` and return JSON. Common error codes: `400` invalid input or UUID, `404` missing record/route, `502` TheMealDB error, `503` Supabase not configured, `500` server error.
+All routes live under `/api` and return JSON. Common errors: `400` invalid input or ID, `404` missing record/route, `502` TheMealDB error, `503` missing Supabase keys, `500` server error.
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| `GET` | `/api/health` | Returns server status, timestamp, and `supabaseConfigured`. |
-| `GET` | `/api/dashboard` | Returns totals, expiring/expired counts, `categoryBreakdown`, and Mon-Sun `weeklyPlan` counts. |
-| `GET` | `/api/pantry` | Lists pantry items. Supports `category`, `search`, `expiring=true`, and `sort` (`expiry`, `name`, `category`, `created_at`). |
-| `GET` | `/api/pantry/:id` | Gets one pantry item by UUID. |
-| `POST` | `/api/pantry` | Creates a pantry item (`201`). |
-| `PATCH` | `/api/pantry/:id` | Updates one or more fields on a pantry item. |
-| `DELETE` | `/api/pantry/:id` | Deletes a pantry item by UUID. |
-| `GET` | `/api/meal-plans` | Lists meals between `start` and `end` (`YYYY-MM-DD`, defaults to current Mon-Sun UTC week). |
-| `POST` | `/api/meal-plans` | Adds a planned meal (`201`). |
-| `PATCH` | `/api/meal-plans/:id` | Updates a planned meal (like toggling `is_cooked`). |
-| `DELETE` | `/api/meal-plans/:id` | Deletes a planned meal by UUID. |
-| `GET` | `/api/shopping-list` | Compares ingredients from uncooked meals in `start`..`end` against `pantry_items`. Returns `mealCount`, `missing`, and `inPantry`. |
-| `GET` | `/api/recipes/featured` | Returns deduplicated random meals from TheMeal
+| `GET` | `/api/health` | Returns `{ status, supabaseConfigured }`. |
+| `GET` | `/api/dashboard` | Returns `{ pantryCount, expiringSoonCount, plannedMealsThisWeek, categoryBreakdown }`. |
+| `GET` | `/api/pantry` | Returns `{ items }` sorted soonest expiry first. Optional `?search=` filters by name or category. |
+| `POST` | `/api/pantry` | Creates an item (`201`). Body: `name`, `quantity`, optional `unit` (default `pcs`), `category` (default `Pantry Staples`), `expiry_date` (`YYYY-MM-DD` or `null`). |
+| `PATCH` | `/api/pantry/:id` | Updates `name`, `quantity`, `unit`, `category`, or `expiry_date` on one item. Returns `{ item }`. |
+| `DELETE` | `/api/pantry/:id` | Deletes one item. Returns `{ deleted: true }`. |
+| `GET` | `/api/meal-plans` | Lists meals between `?start=` and `?end=` (`YYYY-MM-DD`, defaults to current Mon–Sun UTC week). Returns `{ start, end, plans }`. |
+| `POST` | `/api/meal-plans` | Adds a meal (`201`). Body: `plan_date`, `meal_slot` (`breakfast`, `lunch`, `dinner`, `snack`), `recipe_title`, optional `recipe_id`, `recipe_thumb`, `ingredients_json`. |
+| `PATCH` | `/api/meal-plans/:id` | Updates `is_cooked` on one meal. Returns `{ plan }`. |
+| `DELETE` | `/api/meal-plans/:id` | Deletes one meal. Returns `{ deleted: true }`. |
+| `GET` | `/api/shopping-list` | Compares ingredients from uncooked meals (`start`..`end`) against `pantry_items`. Returns `{ missing, haveCount }`. |
+| `GET` | `/api/recipes/featured` | Returns up to 4 random deduplicated meals from TheMealDB (`{ recipes }`). |
+| `GET` | `/api/recipes/search` | Searches TheMealDB by `?ingredient=` or `?name=` (max 12 results). Returns `{ recipes }`. |
+| `GET` | `/api/recipes/:id` | Looks up a numeric TheMealDB ID and returns `{ recipe, pantryMatch }`. |
+
+Valid pantry categories: `Produce`, `Protein`, `Dairy`, `Grains`, `Pantry Staples`, `Spices & Oils`, `Frozen`, `Beverages`, `Other`.
+
+Pantry responses include a computed `expiry_status`: `expired`, `expiring_soon` (0–5 days), `fresh` (> 5 days), or `none`.
+
+## Known bugs and limitations
+
+- TheMealDB's free API only filters by one ingredient per request, so matching against your full pantry happens when you open a recipe popup.
+- Ingredient matching only checks if names overlap (no unit conversion or quantity math), so short words can occasionally false-match.
+- No user accounts or login; everyone on a live deployment shares the same database tables.
+- Shopping list checkboxes are saved in browser `localStorage` (`checkedShopping`) instead of Supabase, so they don't sync across devices.
+- Dates and expiry checks use UTC on the server (`toISOString().slice(0, 10)`), which can be off by a day late at night in US time zones.
+- Custom meals typed directly into the planner don't save an ingredient list, so they won't add items to the shopping list.
+
+## Roadmap
+
+- Add Supabase Auth and `user_id` columns with RLS policies so each user has their own pantry and meal plan.
+- Allow adding ingredients when creating a custom meal in the planner.
+- Subtract matching quantities from `pantry_items` when marking a meal cooked.
+- Save shopping list checkmarks in Supabase instead of `localStorage`.
+- Match recipe search results against multiple pantry items at once.

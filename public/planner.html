@@ -3,140 +3,76 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Weekly Meal Planner — PantryPlate</title>
+  <title>Planner - PantryPlate</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="container nav-container">
-      <a class="brand" href="/index.html">
-        <span class="brand-mark" aria-hidden="true">PP</span>
-        <span>PantryPlate</span>
-      </a>
-      <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-      <nav aria-label="Main navigation">
-        <ul id="nav-links" class="nav-links">
-          <li><a class="nav-link" href="/index.html">Home</a></li>
-          <li><a class="nav-link" href="/pantry.html">Pantry &amp; Recipes</a></li>
-          <li><a class="nav-link" href="/planner.html">Meal Planner</a></li>
-          <li><a class="nav-link" href="/about.html">About</a></li>
-        </ul>
+  <header>
+    <div class="container nav-bar">
+      <a class="brand" href="/index.html">PantryPlate</a>
+      <nav>
+        <a href="/index.html">Home</a>
+        <a href="/pantry.html">Pantry</a>
+        <a class="active" href="/planner.html">Planner</a>
+        <a href="/about.html">About</a>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <header class="page-header section-header no-print">
-      <div>
-        <h1>Weekly Meal Planner</h1>
-        <p>Plan breakfast, lunch, and dinner for the week. Your shopping list updates automatically from what's in your pantry.</p>
+    <div class="row no-print" style="margin-bottom: 14px;">
+      <h1 style="margin: 0;">Weekly Meal Planner</h1>
+      <div class="inline">
+        <button id="prev-btn" class="btn-muted btn-sm" type="button">&larr; Prev</button>
+        <strong id="week-label"></strong>
+        <button id="next-btn" class="btn-muted btn-sm" type="button">Next &rarr;</button>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <button id="prev-week-btn" class="btn btn-secondary btn-sm" type="button">← Prev</button>
-        <button id="this-week-btn" class="btn btn-secondary btn-sm" type="button">This Week</button>
-        <button id="next-week-btn" class="btn btn-secondary btn-sm" type="button">Next →</button>
-        <strong id="week-range-label" style="margin-left:6px;font-size:0.95rem;"></strong>
-      </div>
-    </header>
+    </div>
 
-    <section class="planner-layout">
-      <div class="form-grid" style="min-width:0;">
-        <div id="week-grid" class="week-grid">
-          <div class="loading-state"><span class="spinner"></span> Loading meal plan...</div>
-        </div>
-
-        <div class="card chart-card no-print">
-          <h2 style="margin:0 0 10px;font-size:1.1rem;">Meals This Week</h2>
-          <div class="chart-wrap" style="height:240px;">
-            <canvas id="planner-coverage-chart" aria-label="Meals planned this week chart"></canvas>
-          </div>
-        </div>
-      </div>
+    <div class="planner-col">
+      <div id="week-grid" class="week-grid">Loading...</div>
 
       <aside class="card">
-        <div class="section-header" style="margin-bottom:8px;">
-          <h2 style="font-size:1.15rem;">Shopping List</h2>
-          <div class="no-print" style="display:flex;gap:6px;">
-            <button id="copy-shopping-btn" class="btn btn-sm btn-secondary" type="button">Copy</button>
-            <button id="print-shopping-btn" class="btn btn-sm btn-primary" type="button">Print</button>
-          </div>
+        <div class="row">
+          <h2 style="margin: 0;">Shopping List</h2>
+          <button class="btn-sm no-print" type="button" onclick="window.print()">Print</button>
         </div>
-        <p id="shopping-summary" style="margin:0 0 4px;font-size:0.86rem;color:var(--text-muted);"></p>
-        <p id="in-pantry-count" style="margin:0 0 12px;font-size:0.82rem;color:var(--primary);font-weight:600;"></p>
-        <ul id="shopping-list" class="shopping-list"></ul>
+        <p id="shop-summary" class="meta"></p>
+        <ul id="shop-list" class="shop-list"></ul>
       </aside>
-    </section>
+    </div>
   </main>
 
-  <div id="add-meal-modal" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="add-meal-title">
-      <div class="modal-header">
-        <h2 id="add-meal-title">Add a Meal</h2>
-        <button class="modal-close" type="button" data-close-modal aria-label="Close modal">&times;</button>
-      </div>
-      <div class="form-row" style="margin-bottom:14px;">
-        <div class="field">
-          <label for="add-meal-date">Date</label>
-          <input id="add-meal-date" type="date" required>
-        </div>
-        <div class="field">
-          <label for="add-meal-slot">Meal</label>
-          <select id="add-meal-slot">
-            <option value="breakfast">Breakfast</option>
-            <option value="lunch">Lunch</option>
-            <option value="dinner">Dinner</option>
-          </select>
-        </div>
-      </div>
-      <div class="field" style="margin-bottom:16px;max-width:140px;">
-        <label for="add-meal-servings">Servings</label>
-        <input id="add-meal-servings" type="number" min="1" max="20" value="2">
+  <div id="add-modal" class="modal-bg" style="display: none;">
+    <div class="modal-box">
+      <div class="row" style="margin-bottom: 8px;">
+        <h2 style="margin: 0;">Add Meal</h2>
+        <button id="add-close" class="btn-muted btn-sm" type="button">Close</button>
       </div>
 
-      <div class="card" style="background:var(--surface-alt);margin-bottom:16px;padding:14px;">
-        <strong style="display:block;margin-bottom:8px;">Option 1: Search Recipes</strong>
-        <form id="modal-recipe-search-form" style="display:flex;gap:8px;margin-bottom:10px;">
-          <input id="modal-recipe-query" type="text" placeholder="Search meal name (e.g., Curry, Tacos)">
-          <button class="btn btn-primary btn-sm" type="submit">Search</button>
-        </form>
-        <div id="modal-search-results" class="form-grid" style="gap:8px;"></div>
+      <div class="inline" style="margin-bottom: 12px;">
+        <input id="meal-date" type="date" required>
+        <select id="meal-slot">
+          <option value="breakfast">Breakfast</option>
+          <option value="lunch">Lunch</option>
+          <option value="dinner" selected>Dinner</option>
+        </select>
       </div>
 
-      <form id="custom-meal-form" class="card" style="padding:14px;">
-        <strong style="display:block;margin-bottom:8px;">Option 2: Add Your Own Meal</strong>
-        <div class="field" style="margin-bottom:8px;">
-          <label for="custom-meal-title">Meal Name *</label>
-          <input id="custom-meal-title" type="text" placeholder="e.g., Leftover Stir-Fry" required>
-        </div>
-        <div class="field" style="margin-bottom:10px;">
-          <label for="custom-meal-ingredients">Ingredients (comma-separated, optional)</label>
-          <input id="custom-meal-ingredients" type="text" placeholder="e.g., chicken, rice, broccoli, soy sauce">
-        </div>
-        <button class="btn btn-accent btn-sm" type="submit">Save Meal</button>
+      <form id="modal-search" class="inline" style="margin-bottom: 8px;">
+        <input id="modal-query" type="text" placeholder="Search recipe name...">
+        <button class="btn-sm" type="submit">Search</button>
+      </form>
+      <div id="modal-results" style="margin-bottom: 14px;"></div>
+
+      <form id="custom-form" class="inline">
+        <input id="custom-name" type="text" placeholder="Or type your own meal..." required>
+        <button class="btn-muted btn-sm" type="submit">Save</button>
       </form>
     </div>
   </div>
 
-  <div id="recipe-modal" class="modal-backdrop" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
-      <div class="modal-header">
-        <h2 id="recipe-modal-title">Recipe Details</h2>
-        <button class="modal-close" type="button" data-close-modal aria-label="Close modal">&times;</button>
-      </div>
-      <div id="recipe-modal-body"></div>
-    </div>
-  </div>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span><strong>PantryPlate</strong> · INST 377 Final Project by Michael Aberra</span>
-      <span>Checkboxes stay saved on this device while you shop</span>
-    </div>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
-  <script src="/js/api.js"></script>
-  <script src="/js/nav.js"></script>
+  <footer>PantryPlate · INST 377</footer>
   <script src="/js/planner.js"></script>
 </body>
 </html>

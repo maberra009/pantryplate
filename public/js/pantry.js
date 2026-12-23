@@ -1,394 +1,272 @@
-document.addEventListener('DOMContentLoaded', () => {
-  const {
-    get,
-    post,
-    patch,
-    del,
-    escapeHtml,
-    showToast,
-    formatShortDate,
-    openModal,
-    closeModal,
-    wireModalClose,
-    renderRecipeDetailHtml,
-  } = window.PantryAPI;
+let editingId = null;
 
-  let pantryItems = [];
-  let editingId = null;
-  let pantryChart = null;
+const form = document.getElementById('pantry-form');
+const modal = document.getElementById('recipe-modal');
+const modalTitle = document.getElementById('modal-title');
+const modalBody = document.getElementById('modal-body');
 
-  wireModalClose('recipe-modal');
+function resetForm() {
+  editingId = null;
+  form.reset();
+  document.getElementById('qty').value = 1;
+  document.getElementById('unit').value = 'pcs';
+  document.getElementById('category').value = 'Pantry Staples';
+  document.getElementById('form-title').textContent = 'Add Item';
+  document.getElementById('submit-btn').textContent = 'Add Item';
+  document.getElementById('cancel-btn').style.display = 'none';
+}
 
-  const form = document.getElementById('pantry-form');
-  const formTitle = document.getElementById('pantry-form-title');
-  const submitBtn = document.getElementById('pantry-submit-btn');
-  const cancelEditBtn = document.getElementById('pantry-cancel-btn');
+function editItem(item) {
+  editingId = item.id;
+  document.getElementById('name').value = item.name;
+  document.getElementById('qty').value = item.quantity;
+  document.getElementById('unit').value = item.unit;
+  document.getElementById('category').value = item.category;
+  document.getElementById('expiry').value = item.expiry_date || '';
+  document.getElementById('form-title').textContent = 'Edit Item';
+  document.getElementById('submit-btn').textContent = 'Save';
+  document.getElementById('cancel-btn').style.display = 'inline-block';
+}
 
-  const searchInput = document.getElementById('filter-search');
-  const categoryFilter = document.getElementById('filter-category');
-  const sortSelect = document.getElementById('filter-sort');
-  const expiringToggle = document.getElementById('filter-expiring');
+async function loadPantry() {
+  const listEl = document.getElementById('pantry-list');
+  const q = document.getElementById('filter').value.trim();
+  const url = q ? `/api/pantry?search=${encodeURIComponent(q)}` : '/api/pantry';
 
-  const recipeSearchForm = document.getElementById('recipe-search-form');
-  const recipeMode = document.getElementById('recipe-search-mode');
-  const recipeQuery = document.getElementById('recipe-search-query');
-  const recipeCategorySelect = document.getElementById('recipe-search-category');
-
-  const CHART_COLORS = [
-    '#2d5a43',
-    '#d4653e',
-    '#528a6c',
-    '#c9822b',
-    '#6c8c9e',
-    '#8b6d5c',
-    '#9db8a4',
-    '#b43c3c',
-    '#7b847e',
-  ];
-
-  function statusBadge(status) {
-    if (status === 'expired') return '<span class="badge badge-expired">Expired</span>';
-    if (status === 'expiring_soon') return '<span class="badge badge-expiring">Expiring Soon</span>';
-    if (status === 'fresh') return '<span class="badge badge-fresh">Fresh</span>';
-    return '<span class="badge badge-none">No Expiry</span>';
-  }
-
-  async function loadPantry() {
-    const listEl = document.getElementById('pantry-list');
-    const params = new URLSearchParams();
-    if (searchInput.value.trim()) params.set('search', searchInput.value.trim());
-    if (categoryFilter.value) params.set('category', categoryFilter.value);
-    if (expiringToggle.checked) params.set('expiring', 'true');
-    params.set('sort', sortSelect.value);
-
-    try {
-      const data = await get(`/api/pantry?${params.toString()}`);
-      pantryItems = data.items || [];
-      renderPantryList(pantryItems);
-      renderQuickChips(pantryItems);
-      renderPantryChart(pantryItems);
-    } catch (err) {
-      listEl.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (!res.ok) {
+      listEl.textContent = data.error || 'Could not load pantry.';
+      return;
     }
-  }
 
-  function renderPantryList(items) {
-    const listEl = document.getElementById('pantry-list');
-    document.getElementById('pantry-count-label').textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
-
+    const items = data.items || [];
+    listEl.innerHTML = '';
     if (items.length === 0) {
-      listEl.innerHTML = '<div class="empty-state">No pantry items match your filter. Add an ingredient on the left!</div>';
+      listEl.textContent = 'No items yet.';
       return;
     }
 
-    listEl.innerHTML = items
-      .map(
-        (item) => `
-        <article class="pantry-item">
-          <div>
-            <div class="pantry-item-title">
-              <span>${escapeHtml(item.name)}</span>
-              <span class="badge badge-none">${escapeHtml(item.category)}</span>
-              ${statusBadge(item.expiry_status)}
-            </div>
-            <div class="pantry-meta">
-              Expiry: ${escapeHtml(formatShortDate(item.expiry_date))}${item.notes ? ` · ${escapeHtml(item.notes)}` : ''}
-            </div>
-          </div>
-          <div class="pantry-actions">
-            <div class="qty-control" aria-label="Quantity control">
-              <button type="button" data-qty-step="-1" data-id="${escapeHtml(item.id)}" aria-label="Decrease quantity">−</button>
-              <span>${escapeHtml(item.quantity)} ${escapeHtml(item.unit)}</span>
-              <button type="button" data-qty-step="1" data-id="${escapeHtml(item.id)}" aria-label="Increase quantity">+</button>
-            </div>
-            <button type="button" class="btn btn-sm btn-primary" data-find-recipe="${escapeHtml(item.name)}">Recipes</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-edit-id="${escapeHtml(item.id)}">Edit</button>
-            <button type="button" class="btn btn-sm btn-danger" data-delete-id="${escapeHtml(item.id)}">Delete</button>
-          </div>
-        </article>`
-      )
-      .join('');
-  }
-
-  function renderQuickChips(items) {
-    const chipsEl = document.getElementById('pantry-chips');
-    const unique = [...new Set(items.slice(0, 10).map((i) => i.name))];
-    if (unique.length === 0) {
-      chipsEl.innerHTML = '';
-      return;
-    }
-    chipsEl.innerHTML = unique
-      .map(
-        (name) =>
-          `<button type="button" class="chip" data-chip-ingredient="${escapeHtml(name)}">${escapeHtml(name)}</button>`
-      )
-      .join('');
-  }
-
-  function renderPantryChart(items) {
-    const canvas = document.getElementById('pantry-category-chart');
-    if (!canvas || typeof Chart === 'undefined') return;
-    const counts = {};
     for (const item of items) {
-      counts[item.category] = (counts[item.category] || 0) + 1;
-    }
-    const labels = Object.keys(counts);
-    const values = Object.values(counts);
-    if (pantryChart) pantryChart.destroy();
-    pantryChart = new Chart(canvas, {
-      type: 'doughnut',
-      data: {
-        labels: labels.length ? labels : ['Empty'],
-        datasets: [
-          {
-            data: values.length ? values : [1],
-            backgroundColor: labels.length ? CHART_COLORS : ['#e2dfd7'],
-            borderWidth: 2,
-            borderColor: '#fff',
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 11 } } },
-      },
-    });
-  }
+      const row = document.createElement('div');
+      row.className = 'pantry-item';
 
-  function resetForm() {
-    editingId = null;
-    form.reset();
-    document.getElementById('item-quantity').value = '1';
-    document.getElementById('item-unit').value = 'pcs';
-    formTitle.textContent = 'Add Pantry Item';
-    submitBtn.textContent = 'Add Item';
-    cancelEditBtn.hidden = true;
-  }
+      const info = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = item.name;
+      info.append(title);
 
-  function startEdit(item) {
-    editingId = item.id;
-    document.getElementById('item-name').value = item.name;
-    document.getElementById('item-quantity').value = item.quantity;
-    document.getElementById('item-unit').value = item.unit;
-    document.getElementById('item-category').value = item.category;
-    document.getElementById('item-expiry').value = item.expiry_date || '';
-    document.getElementById('item-notes').value = item.notes || '';
-    formTitle.textContent = `Edit: ${item.name}`;
-    submitBtn.textContent = 'Save Changes';
-    cancelEditBtn.hidden = false;
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-      name: document.getElementById('item-name').value.trim(),
-      quantity: Number(document.getElementById('item-quantity').value),
-      unit: document.getElementById('item-unit').value,
-      category: document.getElementById('item-category').value,
-      expiry_date: document.getElementById('item-expiry').value || null,
-      notes: document.getElementById('item-notes').value.trim(),
-    };
-
-    try {
-      if (editingId) {
-        await patch(`/api/pantry/${encodeURIComponent(editingId)}`, payload);
-        showToast(`Updated "${payload.name}"`, 'success');
-      } else {
-        await post('/api/pantry', payload);
-        showToast(`Added "${payload.name}" to your pantry`, 'success');
+      if (item.expiry_status === 'expired' || item.expiry_status === 'expiring_soon') {
+        const badge = document.createElement('span');
+        badge.className = item.expiry_status === 'expired' ? 'badge expired' : 'badge soon';
+        badge.textContent = item.expiry_status === 'expired' ? 'Expired' : 'Soon';
+        info.append(badge);
       }
-      resetForm();
-      loadPantry();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  });
 
-  cancelEditBtn.addEventListener('click', resetForm);
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = `${item.quantity} ${item.unit} · ${item.category}${item.expiry_date ? ` · Exp ${item.expiry_date}` : ''}`;
+      info.append(meta);
 
-  document.getElementById('pantry-list').addEventListener('click', async (e) => {
-    const qtyBtn = e.target.closest('[data-qty-step]');
-    if (qtyBtn) {
-      const id = qtyBtn.dataset.id;
-      const step = Number(qtyBtn.dataset.qtyStep);
-      const item = pantryItems.find((i) => i.id === id);
-      if (!item) return;
-      const nextQty = Math.round((Number(item.quantity) + step) * 100) / 100;
-      if (nextQty <= 0) {
-        showToast('Use Delete to remove the last unit of an item.', 'info');
-        return;
-      }
-      try {
-        await patch(`/api/pantry/${encodeURIComponent(id)}`, { quantity: nextQty });
-        loadPantry();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-      return;
-    }
+      const btns = document.createElement('div');
+      btns.className = 'inline';
 
-    const findBtn = e.target.closest('[data-find-recipe]');
-    if (findBtn) {
-      recipeMode.value = 'ingredient';
-      syncRecipeModeUI();
-      recipeQuery.value = findBtn.dataset.findRecipe;
-      searchRecipes();
-      document.getElementById('recipe-section').scrollIntoView({ behavior: 'smooth' });
-      return;
-    }
+      const findBtn = document.createElement('button');
+      findBtn.className = 'btn-muted btn-sm';
+      findBtn.textContent = 'Recipes';
+      findBtn.addEventListener('click', () => {
+        document.getElementById('search-input').value = item.name;
+        searchRecipes();
+      });
 
-    const editBtn = e.target.closest('[data-edit-id]');
-    if (editBtn) {
-      const item = pantryItems.find((i) => i.id === editBtn.dataset.editId);
-      if (item) startEdit(item);
-      return;
-    }
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn-muted btn-sm';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => editItem(item));
 
-    const delBtn = e.target.closest('[data-delete-id]');
-    if (delBtn) {
-      const item = pantryItems.find((i) => i.id === delBtn.dataset.deleteId);
-      if (!item) return;
-      try {
-        await del(`/api/pantry/${encodeURIComponent(item.id)}`);
-        showToast(`Removed "${item.name}"`, 'success');
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-red btn-sm';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        await fetch(`/api/pantry/${item.id}`, { method: 'DELETE' });
         if (editingId === item.id) resetForm();
         loadPantry();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
+      });
+
+      btns.append(findBtn, editBtn, delBtn);
+      row.append(info, btns);
+      listEl.append(row);
     }
-  });
-
-  document.getElementById('pantry-chips').addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-chip-ingredient]');
-    if (!chip) return;
-    recipeMode.value = 'ingredient';
-    syncRecipeModeUI();
-    recipeQuery.value = chip.dataset.chipIngredient;
-    searchRecipes();
-  });
-
-  let searchTimer = null;
-  searchInput.addEventListener('input', () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(loadPantry, 220);
-  });
-  categoryFilter.addEventListener('change', loadPantry);
-  sortSelect.addEventListener('change', loadPantry);
-  expiringToggle.addEventListener('change', loadPantry);
-
-  function syncRecipeModeUI() {
-    const isCat = recipeMode.value === 'category';
-    recipeQuery.hidden = isCat;
-    recipeCategorySelect.hidden = !isCat;
+  } catch {
+    listEl.textContent = 'Could not load pantry.';
   }
-  recipeMode.addEventListener('change', syncRecipeModeUI);
+}
 
-  async function loadCategories() {
-    try {
-      const data = await get('/api/recipes/categories');
-      recipeCategorySelect.innerHTML = (data.categories || [])
-        .map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`)
-        .join('');
-    } catch {
-      recipeCategorySelect.innerHTML = '<option value="Chicken">Chicken</option><option value="Vegetarian">Vegetarian</option>';
-    }
+async function saveItem(e) {
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById('name').value.trim(),
+    quantity: Number(document.getElementById('qty').value),
+    unit: document.getElementById('unit').value.trim() || 'pcs',
+    category: document.getElementById('category').value,
+    expiry_date: document.getElementById('expiry').value || null
+  };
+
+  const res = await fetch(editingId ? `/api/pantry/${editingId}` : '/api/pantry', {
+    method: editingId ? 'PATCH' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    alert(err.error || 'Could not save item.');
+    return;
   }
+  resetForm();
+  loadPantry();
+}
 
-  async function searchRecipes() {
-    const resultsEl = document.getElementById('recipe-results');
-    const summaryEl = document.getElementById('recipe-summary');
-    const mode = recipeMode.value;
-    const value = mode === 'category' ? recipeCategorySelect.value : recipeQuery.value.trim();
+async function searchRecipes() {
+  const results = document.getElementById('recipe-results');
+  const ingredient = document.getElementById('search-input').value.trim();
+  if (!ingredient) return;
 
-    if (!value) {
-      showToast('Enter an ingredient or recipe name to search.', 'info');
+  results.textContent = 'Searching...';
+  try {
+    const res = await fetch(`/api/recipes/search?ingredient=${encodeURIComponent(ingredient)}`);
+    const data = await res.json();
+    const recipes = data.recipes || [];
+    results.innerHTML = '';
+
+    if (recipes.length === 0) {
+      results.textContent = 'No recipes found.';
       return;
     }
 
-    resultsEl.innerHTML = '<div class="loading-state"><span class="spinner"></span> Searching TheMealDB...</div>';
-    try {
-      const params = new URLSearchParams({ [mode]: value });
-      const data = await get(`/api/recipes/search?${params.toString()}`);
-      const recipes = data.recipes || [];
-      summaryEl.textContent = `Showing ${recipes.length} result${recipes.length === 1 ? '' : 's'} for ${mode}: "${value}"`;
+    for (const r of recipes) {
+      const card = document.createElement('div');
+      card.className = 'recipe-card';
 
-      if (recipes.length === 0) {
-        resultsEl.innerHTML = `<div class="empty-state">No recipes found for "${escapeHtml(value)}". Try a simpler single ingredient like "chicken", "garlic", "salmon", or "pasta".</div>`;
-        return;
-      }
+      const img = document.createElement('img');
+      img.src = r.thumbnail;
+      img.alt = r.title;
 
-      resultsEl.innerHTML = recipes
-        .map(
-          (r) => `
-          <article class="recipe-card">
-            <img src="${escapeHtml(r.thumbnail)}" alt="${escapeHtml(r.title)}" loading="lazy">
-            <div class="recipe-card-body">
-              ${r.category ? `<span class="badge badge-fresh">${escapeHtml(r.category)}</span>` : ''}
-              <h3>${escapeHtml(r.title)}</h3>
-              <div class="recipe-card-footer">
-                <button type="button" class="btn btn-sm btn-primary" data-view-recipe="${escapeHtml(r.id)}">Match &amp; Plan</button>
-              </div>
-            </div>
-          </article>`
-        )
-        .join('');
-    } catch (err) {
-      summaryEl.textContent = '';
-      resultsEl.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+      const body = document.createElement('div');
+      const h3 = document.createElement('h3');
+      h3.textContent = r.title;
+
+      const btn = document.createElement('button');
+      btn.className = 'btn-sm';
+      btn.textContent = 'View Recipe';
+      btn.addEventListener('click', () => openRecipe(r.id));
+
+      body.append(h3, btn);
+      card.append(img, body);
+      results.append(card);
     }
+  } catch {
+    results.textContent = 'Search failed.';
   }
+}
 
-  recipeSearchForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    searchRecipes();
-  });
+function addList(heading, items) {
+  const h3 = document.createElement('h3');
+  h3.textContent = heading;
+  const ul = document.createElement('ul');
+  for (const ing of items) {
+    const li = document.createElement('li');
+    li.textContent = `${ing.measure} ${ing.name}`.trim();
+    ul.append(li);
+  }
+  modalBody.append(h3, ul);
+}
 
-  document.getElementById('recipe-results').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-view-recipe]');
-    if (btn) openRecipeModal(btn.dataset.viewRecipe);
-  });
+async function openRecipe(id) {
+  modalTitle.textContent = 'Loading...';
+  modalBody.innerHTML = '';
+  modal.style.display = 'flex';
 
-  async function openRecipeModal(recipeId) {
-    const titleEl = document.getElementById('recipe-modal-title');
-    const bodyEl = document.getElementById('recipe-modal-body');
-    titleEl.textContent = 'Loading recipe...';
-    bodyEl.innerHTML = '<div class="loading-state"><span class="spinner"></span> Comparing recipe against your pantry...</div>';
-    openModal('recipe-modal');
+  try {
+    const res = await fetch(`/api/recipes/${id}`);
+    const data = await res.json();
+    if (!res.ok) {
+      modalTitle.textContent = 'Error';
+      modalBody.textContent = data.error || 'Could not load recipe.';
+      return;
+    }
 
-    try {
-      const { recipe, pantryMatch } = await get(`/api/recipes/${encodeURIComponent(recipeId)}`);
-      titleEl.textContent = recipe.title;
-      bodyEl.innerHTML = renderRecipeDetailHtml(recipe, pantryMatch);
+    const r = data.recipe;
+    modalTitle.textContent = r.title;
 
-      const schedForm = document.getElementById('modal-schedule-form');
-      schedForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        try {
-          await post('/api/meal-plans', {
-            plan_date: document.getElementById('sched-date').value,
-            meal_slot: document.getElementById('sched-slot').value,
-            servings: Number(document.getElementById('sched-servings').value) || 2,
-            recipe_id: recipe.id,
-            recipe_title: recipe.title,
-            recipe_thumb: recipe.thumbnail,
-            ingredients_json: recipe.ingredients,
-          });
-          showToast(`Scheduled "${recipe.title}" in your Meal Planner!`, 'success');
-          closeModal('recipe-modal');
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+    const img = document.createElement('img');
+    img.src = r.thumbnail;
+    img.alt = r.title;
+    modalBody.append(img);
+
+    if (data.pantryMatch) {
+      const p = document.createElement('p');
+      p.textContent = `You have ${data.pantryMatch.matchPercent}% of the ingredients.`;
+      p.style.fontWeight = 'bold';
+      modalBody.append(p);
+      addList('Have', data.pantryMatch.matched);
+      addList('Need to Buy', data.pantryMatch.missing);
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const planForm = document.createElement('form');
+    planForm.className = 'card';
+    planForm.style.background = '#f5f7f5';
+    planForm.innerHTML = `
+      <strong>Add to Meal Plan</strong>
+      <div class="inline" style="margin-top: 6px;">
+        <input type="date" value="${today}" required>
+        <select>
+          <option value="breakfast">Breakfast</option>
+          <option value="lunch">Lunch</option>
+          <option value="dinner" selected>Dinner</option>
+        </select>
+        <button type="submit" class="btn-sm">Add</button>
+      </div>
+    `;
+    planForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveRes = await fetch('/api/meal-plans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plan_date: planForm.querySelector('input').value,
+          meal_slot: planForm.querySelector('select').value,
+          recipe_id: r.id,
+          recipe_title: r.title,
+          recipe_thumb: r.thumbnail,
+          ingredients_json: r.ingredients
+        })
       });
-    } catch (err) {
-      titleEl.textContent = 'Error';
-      bodyEl.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
-    }
-  }
+      alert(saveRes.ok ? `Added "${r.title}" to your planner.` : 'Could not add meal.');
+    });
+    modalBody.append(planForm);
 
-  loadPantry();
-  loadCategories();
+    const inst = document.createElement('p');
+    inst.style.whiteSpace = 'pre-line';
+    inst.textContent = r.instructions || 'No instructions listed.';
+    modalBody.append(inst);
+  } catch {
+    modalTitle.textContent = 'Error';
+    modalBody.textContent = 'Could not load recipe.';
+  }
+}
+
+form.addEventListener('submit', saveItem);
+document.getElementById('cancel-btn').addEventListener('click', resetForm);
+document.getElementById('filter').addEventListener('input', loadPantry);
+document.getElementById('search-form').addEventListener('submit', (e) => {
+  e.preventDefault();
   searchRecipes();
 });
+document.getElementById('modal-close').addEventListener('click', () => { modal.style.display = 'none'; });
+modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+
+loadPantry();
+searchRecipes();
