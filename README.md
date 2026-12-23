@@ -1,8 +1,15 @@
 # PantryPlate
 
+<<<<<<< HEAD
 PantryPlate is a pantry tracker, recipe finder, and weekly meal planner built for INST 377. It lets you save the food you have at home, see what expires soon, search recipes from TheMealDB, and plan meals for the week with a shopping list of missing items.
 
 Live site: `https://pantryplate-woad.vercel.app/`
+=======
+PantryPlate is a pantry tracker, recipe finder, and weekly meal planner built for the average joe who wants their pantry organized into recipes which they can cook easily. It lets you log food you already have at home, see what's expiring soon, search recipes from TheMealDB, and build a weekly meal plan with a shopping list for whatever ingredients you're missing.
+
+## VERCEL LINK:
+https://pantryplate-woad.vercel.app/
+>>>>>>> cf0b289122d325b28d4e0e00cea51af52baccf6a
 
 ## Pages
 
@@ -66,6 +73,7 @@ Run locally:
 ```bash
 npm start
 ```
+<<<<<<< HEAD
 
 Open `http://localhost:3000` and check `/api/health` to confirm `"supabaseConfigured": true`. Use `npm run dev` to auto-restart while editing.
 
@@ -129,3 +137,6 @@ Pantry responses include a computed `expiry_status`: `expired`, `expiring_soon` 
 - Subtract matching quantities from `pantry_items` when marking a meal cooked.
 - Save shopping list checkmarks in Supabase instead of `localStorage`.
 - Match recipe search results against multiple pantry items at once.
+=======
+Open `http://localhost:3000`. You can also use `npm run dev` to auto-restart on edits, or `npx vercel dev` to test the Vercel setup locally. Route
+>>>>>>> cf0b289122d325b28d4e0e00cea51af52baccf6a
